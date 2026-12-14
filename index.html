@@ -24,11 +24,15 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 <header><div class="mark" aria-hidden="true">◈</div><h1>Private Browser</h1><p>シンプルで、プライバシーを大切にする検索スタートページ。</p></header>
 <section class="panel">
 <label for="q">ウェブ検索</label>
-<form class="search" id="searchForm" action="https://www.google.com/search" method="get" target="_self">
+<form class="search" id="searchForm">
 <input id="q" name="q" type="search" placeholder="検索ワードを入力" autocomplete="off" spellcheck="false" required>
 <button type="submit" id="searchButton">検索する</button>
 </form>
-<p class="note">「検索する」を押すと、このタブでGoogle検索を開きます。検索語はGoogleに送信されます。</p>
+<p class="note">検索結果はこのページ内に表示します。外部の検索サイトには移動しません。現在はこのサイトに登録された情報のみが検索対象です。</p>
+</section>
+<section class="panel" id="resultsPanel" hidden aria-live="polite">
+<h2 style="font-size:18px;margin-top:0">検索結果</h2>
+<div id="results"></div>
 </section>
 <section class="panel">
 <div class="status"><span class="dot"></span>このページのローカル履歴保存：なし</div>
@@ -45,12 +49,19 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 (function () {
   var form = document.getElementById('searchForm');
   var field = document.getElementById('q');
-  if (!form || !field) return;
+  var panel = document.getElementById('resultsPanel');
+  var results = document.getElementById('results');
+  if (!form || !field || !panel || !results) return;
   form.addEventListener('submit', function (event) {
-    var term = field.value.trim();
-    if (!term) { event.preventDefault(); field.focus(); return; }
     event.preventDefault();
-    window.location.href = 'https://www.google.com/search?q=' + encodeURIComponent(term);
+    var term = field.value.trim();
+    if (!term) { field.focus(); return; }
+    panel.hidden = false;
+    results.textContent = '';
+    var message = document.createElement('p');
+    message.textContent = '「' + term + '」の検索結果はありません。現在、このサイト内に検索対象として登録されたページはありません。';
+    results.appendChild(message);
+    panel.scrollIntoView({behavior:'smooth', block:'nearest'});
   });
 })();
 </script>
