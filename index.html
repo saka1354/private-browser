@@ -15,7 +15,7 @@ input{min-width:0;flex:1;background:#0c1427;border:1px solid #344361;border-radi
 button{border:0;border-radius:12px;background:var(--accent);color:#10162a;font-weight:700;padding:0 22px;font-size:15px;cursor:pointer;min-height:50px}button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait}
 .note{font-size:13px}.status{display:flex;gap:10px;align-items:center;color:var(--good);font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:var(--good)}
 ul{padding-left:20px;color:var(--muted);line-height:1.8}.secondary{background:#263653;color:#f4f6ff;padding:12px 16px}
-.result{padding:14px 0;border-top:1px solid var(--line)}.result:first-child{border-top:0}.result a{color:#c4caff;font-weight:700;text-decoration:none}.result a:hover{text-decoration:underline}.result p{margin:7px 0 0;font-size:14px}.source{font-size:12px;color:#8796b2;margin-top:6px}
+.frameHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.frameHead a{color:#c4caff;font-size:14px}#fanzaFrame{display:block;width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#fff}#frameNote{font-size:13px}@media(max-width:520px){#fanzaFrame{height:65vh;min-height:420px}}
 footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 @media(max-width:520px){main{padding:10px}.panel{padding:17px}.search{flex-direction:column}button{padding:14px}}
 </style>
@@ -24,16 +24,17 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 <main>
 <header><div class="mark" aria-hidden="true">◈</div><h1>Private Browser</h1><p>シンプルで、プライバシーを大切にする検索スタートページ。</p></header>
 <section class="panel">
-<label for="q">ウェブ検索（Wikipedia）</label>
+<label for="q">FANZAを枠内で検索</label>
 <form class="search" id="searchForm">
 <input id="q" name="q" type="search" placeholder="検索ワードを入力" autocomplete="off" spellcheck="false" required>
 <button type="submit" id="searchButton">検索する</button>
 </form>
-<p class="note">検索結果はこのページ内に表示します。検索結果ページへは移動しません。検索語は結果を取得するためWikipediaのAPIに送信されます。このページでは検索語を保存しません。</p>
+<p class="note">検索画面をこのページ内の枠に読み込みます。検索語はFANZAへ送信されます。FANZA側が埋め込みを禁止している場合は枠内に表示できません。</p>
 </section>
 <section class="panel" id="resultsPanel" hidden aria-live="polite">
-<h2 style="font-size:18px;margin-top:0">検索結果</h2>
-<div id="results"></div>
+<div class="frameHead"><h2 style="font-size:18px;margin:0">FANZA検索画面</h2><a id="openFanza" href="https://www.dmm.co.jp/digital/videoa/" target="_blank" rel="noopener noreferrer">別タブで開く</a></div>
+<iframe id="fanzaFrame" title="FANZA検索画面" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+<p class="note" id="frameNote">表示されない場合は「別タブで開く」を使ってください。</p>
 </section>
 <section class="panel">
 <div class="status"><span class="dot"></span>このページのローカル履歴保存：なし</div>
@@ -51,17 +52,11 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
   var form = document.getElementById('searchForm');
   var field = document.getElementById('q');
   var panel = document.getElementById('resultsPanel');
-  var results = document.getElementById('results');
+  var frame = document.getElementById('fanzaFrame');
+  var openFanza = document.getElementById('openFanza');
   var button = document.getElementById('searchButton');
   var clearButton = document.getElementById('clearButton');
-  if (!form || !field || !panel || !results || !button) return;
-
-  function showMessage(message) {
-    results.textContent = '';
-    var p = document.createElement('p');
-    p.textContent = message;
-    results.appendChild(p);
-  }
+  if (!form || !field || !panel || !frame || !openFanza || !button) return;
 
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -69,49 +64,14 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
     if (!term) { field.focus(); return; }
 
     panel.hidden = false;
-    showMessage('検索中です…');
+    var url = 'https://www.dmm.co.jp/digital/videoa/-/search/=/searchstr=' + encodeURIComponent(term) + '/';
+    frame.src = url;
+    openFanza.href = url;
     button.disabled = true;
     button.textContent = '検索中…';
 
     try {
-      var endpoint = 'https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
-        encodeURIComponent(term) + '&format=json&origin=*&srlimit=10';
-      var response = await fetch(endpoint, {
-        method: 'GET',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer'
-      });
-      if (!response.ok) throw new Error('検索サービスに接続できませんでした。');
-      var data = await response.json();
-      var items = data && data.query && data.query.search ? data.query.search : [];
-      results.textContent = '';
-
-      if (!items.length) {
-        showMessage('「' + term + '」に一致するWikipediaの記事は見つかりませんでした。');
-      } else {
-        items.forEach(function (item) {
-          var article = document.createElement('article');
-          article.className = 'result';
-          var link = document.createElement('a');
-          link.href = 'https://ja.wikipedia.org/?curid=' + encodeURIComponent(item.pageid);
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = item.title;
-          var snippet = document.createElement('p');
-          var temp = document.createElement('div');
-          temp.innerHTML = item.snippet || '';
-          snippet.textContent = temp.textContent || '';
-          var source = document.createElement('div');
-          source.className = 'source';
-          source.textContent = '出典：日本語版Wikipedia';
-          article.appendChild(link);
-          article.appendChild(snippet);
-          article.appendChild(source);
-          results.appendChild(article);
-        });
-      }
-    } catch (error) {
-      showMessage('検索できませんでした。通信環境を確認して、もう一度お試しください。');
+      // FANZA側のiframe埋め込み許可は変更・回避しません。表示可否は提供元の設定に従います。
     } finally {
       button.disabled = false;
       button.textContent = '検索する';
@@ -123,7 +83,7 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
     field.value = '';
     field.focus();
     panel.hidden = true;
-    results.textContent = '';
+    frame.src = 'about:blank';
   });
 })();
 </script>
