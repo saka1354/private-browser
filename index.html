@@ -32,7 +32,7 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 <p class="note">検索画面をこのページ内の枠に読み込みます。検索語はFANZAへ送信されます。FANZA側が埋め込みを禁止している場合は枠内に表示できません。</p>
 </section>
 <section class="panel" id="resultsPanel" hidden aria-live="polite">
-<div class="frameHead"><h2 style="font-size:18px;margin:0">FANZA検索画面</h2><a id="openFanza" href="https://www.dmm.co.jp/digital/videoa/" target="_blank" rel="noopener noreferrer">別タブで開く</a></div>
+<div class="frameHead"><h2 style="font-size:18px;margin:0">FANZA検索画面</h2><a id="openFanza" href="https://www.pornhub.com/video/search?search=" target="_blank" rel="noopener noreferrer">別タブで開く</a></div>
 <iframe id="fanzaFrame" title="FANZA検索画面" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
 <p class="note" id="frameNote">表示されない場合は「別タブで開く」を使ってください。</p>
 </section>
@@ -64,7 +64,7 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
     if (!term) { field.focus(); return; }
 
     panel.hidden = false;
-    var url = 'https://www.dmm.co.jp/digital/videoa/-/search/=/searchstr=' + encodeURIComponent(term) + '/';
+    var url = 'https://www.pornhub.com/video/search?search=-/search/=/searchstr=' + encodeURIComponent(term) + '/';
     frame.src = url;
     openFanza.href = url;
     button.disabled = true;
