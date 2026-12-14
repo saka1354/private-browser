@@ -24,21 +24,21 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 <main>
 <header><div class="mark" aria-hidden="true">◈</div><h1>Private Browser</h1><p>シンプルで、プライバシーを大切にする検索スタートページ。</p></header>
 <section class="panel">
-<label for="q">Pornhubを枠内で検索</label>
+<label for="q">Startpageを枠内で検索</label>
 <form class="search" id="searchForm">
 <input id="q" name="q" type="search" placeholder="検索ワードを入力" autocomplete="off" spellcheck="false" required>
 <button type="submit" id="searchButton">検索する</button>
 </form>
-<p class="note">検索画面をこのページ内の枠に読み込みます。検索語はPornhubへ送信されます。Pornhub側が埋め込みを禁止しているため、枠内に表示できない場合があります。</p>
+<p class="note">検索画面をこのページ内の枠に読み込みます。検索語はStartpageへ送信されます。Startpage側が埋め込みを禁止しているため、枠内に表示できない場合があります。</p>
 </section>
 <section class="panel" id="resultsPanel" aria-live="polite">
-<div class="frameHead"><h2 style="font-size:18px;margin:0">Pornhub検索画面</h2><a id="openPornhub" href="https://www.pornhub.com/" target="_blank" rel="noopener noreferrer">別タブで開く</a></div>
-<iframe id="fanzaFrame" src="https://www.pornhub.com/" title="Pornhub検索画面" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+<div class="frameHead"><h2 style="font-size:18px;margin:0">Startpage検索画面</h2><a id="openStartpage" href="https://www.startpage.com/" target="_blank" rel="noopener noreferrer">別タブで開く</a></div>
+<iframe id="fanzaFrame" src="https://www.startpage.com/" title="Startpage検索画面" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
 <p class="note" id="frameNote">表示されない場合は「別タブで開く」を使ってください。</p>
 </section>
 <section class="panel">
 <div class="status"><span class="dot"></span>このページのローカル履歴保存：なし</div>
-<ul><li>入力した検索語をこのページの保存領域に記録しません。</li><li>このページにアクセス解析や広告トラッカーは組み込んでいません。</li><li>検索時には検索語がPornhubに送信されます。外部サイトを開くと、そのサイト側の規約・Cookie・記録方法が適用されます。</li></ul>
+<ul><li>入力した検索語をこのページの保存領域に記録しません。</li><li>このページにアクセス解析や広告トラッカーは組み込んでいません。</li><li>検索時には検索語がStartpageに送信されます。外部サイトを開くと、そのサイト側の規約・Cookie・記録方法が適用されます。</li></ul>
 </section>
 <section class="panel">
 <h2 style="font-size:18px;margin-top:0">プライバシーのヒント</h2>
@@ -53,10 +53,10 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
   var field = document.getElementById('q');
   var panel = document.getElementById('resultsPanel');
   var frame = document.getElementById('fanzaFrame');
-  var openPornhub = document.getElementById('openPornhub');
+  var openStartpage = document.getElementById('openStartpage');
   var button = document.getElementById('searchButton');
   var clearButton = document.getElementById('clearButton');
-  if (!form || !field || !panel || !frame || !openPornhub || !button) return;
+  if (!form || !field || !panel || !frame || !openStartpage || !button) return;
 
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -64,14 +64,14 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
     if (!term) { field.focus(); return; }
 
     panel.hidden = false;
-    var url = 'https://www.pornhub.com/video/search?search=' + encodeURIComponent(term);
+    var url = 'https://www.startpage.com/sp/search?query=' + encodeURIComponent(term);
     frame.src = url;
-    openPornhub.href = url;
+    openStartpage.href = url;
     button.disabled = true;
     button.textContent = '検索中…';
 
     try {
-      // Pornhub側のiframe埋め込み制限は回避しません。表示可否はPornhub側の設定に従います。
+      // Startpage側のiframe埋め込み制限は回避しません。表示可否はStartpage側の設定に従います。
     } finally {
       button.disabled = false;
       button.textContent = '検索する';
@@ -83,7 +83,7 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
     field.value = '';
     field.focus();
     panel.hidden = true;
-    frame.src = 'https://www.pornhub.com/';
+    frame.src = 'https://www.startpage.com/';
   });
 })();
 </script>
