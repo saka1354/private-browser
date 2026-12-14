@@ -12,9 +12,10 @@ main{width:min(760px,92vw);margin:8vh auto;padding:24px}header{text-align:center
 h1{font-size:clamp(28px,6vw,42px);margin:14px 0 6px}p{color:var(--muted);line-height:1.65}.panel{background:rgba(20,28,48,.94);border:1px solid var(--line);border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 16px 50px #0003}
 label{display:block;color:#dce4f5;font-weight:600;margin-bottom:10px}.search{display:flex;gap:10px}
 input{min-width:0;flex:1;background:#0c1427;border:1px solid #344361;border-radius:12px;padding:15px;color:white;font-size:16px;outline:none}input:focus{border-color:var(--accent)}
-button{border:0;border-radius:12px;background:var(--accent);color:#10162a;font-weight:700;padding:0 22px;font-size:15px;cursor:pointer;min-height:50px}button:hover{filter:brightness(1.08)}
+button{border:0;border-radius:12px;background:var(--accent);color:#10162a;font-weight:700;padding:0 22px;font-size:15px;cursor:pointer;min-height:50px}button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait}
 .note{font-size:13px}.status{display:flex;gap:10px;align-items:center;color:var(--good);font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:var(--good)}
 ul{padding-left:20px;color:var(--muted);line-height:1.8}.secondary{background:#263653;color:#f4f6ff;padding:12px 16px}
+.result{padding:14px 0;border-top:1px solid var(--line)}.result:first-child{border-top:0}.result a{color:#c4caff;font-weight:700;text-decoration:none}.result a:hover{text-decoration:underline}.result p{margin:7px 0 0;font-size:14px}.source{font-size:12px;color:#8796b2;margin-top:6px}
 footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 @media(max-width:520px){main{padding:10px}.panel{padding:17px}.search{flex-direction:column}button{padding:14px}}
 </style>
@@ -23,12 +24,12 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 <main>
 <header><div class="mark" aria-hidden="true">◈</div><h1>Private Browser</h1><p>シンプルで、プライバシーを大切にする検索スタートページ。</p></header>
 <section class="panel">
-<label for="q">ウェブ検索</label>
+<label for="q">ウェブ検索（Wikipedia）</label>
 <form class="search" id="searchForm">
 <input id="q" name="q" type="search" placeholder="検索ワードを入力" autocomplete="off" spellcheck="false" required>
 <button type="submit" id="searchButton">検索する</button>
 </form>
-<p class="note">検索結果はこのページ内に表示します。外部の検索サイトには移動しません。現在はこのサイトに登録された情報のみが検索対象です。</p>
+<p class="note">検索結果はこのページ内に表示します。検索結果ページへは移動しません。検索語は結果を取得するためWikipediaのAPIに送信されます。このページでは検索語を保存しません。</p>
 </section>
 <section class="panel" id="resultsPanel" hidden aria-live="polite">
 <h2 style="font-size:18px;margin-top:0">検索結果</h2>
@@ -36,12 +37,12 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
 </section>
 <section class="panel">
 <div class="status"><span class="dot"></span>このページのローカル履歴保存：なし</div>
-<ul><li>入力した検索語をこのページの保存領域に記録しません。</li><li>アクセス解析や広告トラッカーを組み込んでいません。</li><li>外部サイトを開くと、そのサイト側の規約・Cookie・記録方法が適用されます。</li></ul>
+<ul><li>入力した検索語をこのページの保存領域に記録しません。</li><li>このページにアクセス解析や広告トラッカーは組み込んでいません。</li><li>検索時には検索語がWikipediaのAPIに送信されます。外部サイトを開くと、そのサイト側の規約・Cookie・記録方法が適用されます。</li></ul>
 </section>
 <section class="panel">
 <h2 style="font-size:18px;margin-top:0">プライバシーのヒント</h2>
 <p>ブラウザの閲覧履歴、ネットワーク管理者・通信事業者の記録、端末の監視機能を、このページから消したり無効化したりすることはできません。端末やネットワークのルールに従い、必要に応じてブラウザのプライベートブラウズ機能を利用してください。</p>
-<button class="secondary" type="button" onclick="document.getElementById('q').value='';document.getElementById('q').focus()">入力欄を消去</button>
+<button class="secondary" type="button" id="clearButton">入力欄を消去</button>
 </section>
 <footer>Private Browser · 履歴を残さないことや匿名性を保証するものではありません。</footer>
 </main>
@@ -51,17 +52,78 @@ footer{text-align:center;color:#8290aa;font-size:12px;margin-top:28px}
   var field = document.getElementById('q');
   var panel = document.getElementById('resultsPanel');
   var results = document.getElementById('results');
-  if (!form || !field || !panel || !results) return;
-  form.addEventListener('submit', function (event) {
+  var button = document.getElementById('searchButton');
+  var clearButton = document.getElementById('clearButton');
+  if (!form || !field || !panel || !results || !button) return;
+
+  function showMessage(message) {
+    results.textContent = '';
+    var p = document.createElement('p');
+    p.textContent = message;
+    results.appendChild(p);
+  }
+
+  form.addEventListener('submit', async function (event) {
     event.preventDefault();
     var term = field.value.trim();
     if (!term) { field.focus(); return; }
+
     panel.hidden = false;
+    showMessage('検索中です…');
+    button.disabled = true;
+    button.textContent = '検索中…';
+
+    try {
+      var endpoint = 'https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
+        encodeURIComponent(term) + '&format=json&origin=*&srlimit=10';
+      var response = await fetch(endpoint, {
+        method: 'GET',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer'
+      });
+      if (!response.ok) throw new Error('検索サービスに接続できませんでした。');
+      var data = await response.json();
+      var items = data && data.query && data.query.search ? data.query.search : [];
+      results.textContent = '';
+
+      if (!items.length) {
+        showMessage('「' + term + '」に一致するWikipediaの記事は見つかりませんでした。');
+      } else {
+        items.forEach(function (item) {
+          var article = document.createElement('article');
+          article.className = 'result';
+          var link = document.createElement('a');
+          link.href = 'https://ja.wikipedia.org/?curid=' + encodeURIComponent(item.pageid);
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = item.title;
+          var snippet = document.createElement('p');
+          var temp = document.createElement('div');
+          temp.innerHTML = item.snippet || '';
+          snippet.textContent = temp.textContent || '';
+          var source = document.createElement('div');
+          source.className = 'source';
+          source.textContent = '出典：日本語版Wikipedia';
+          article.appendChild(link);
+          article.appendChild(snippet);
+          article.appendChild(source);
+          results.appendChild(article);
+        });
+      }
+    } catch (error) {
+      showMessage('検索できませんでした。通信環境を確認して、もう一度お試しください。');
+    } finally {
+      button.disabled = false;
+      button.textContent = '検索する';
+      panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }
+  });
+
+  clearButton.addEventListener('click', function () {
+    field.value = '';
+    field.focus();
+    panel.hidden = true;
     results.textContent = '';
-    var message = document.createElement('p');
-    message.textContent = '「' + term + '」の検索結果はありません。現在、このサイト内に検索対象として登録されたページはありません。';
-    results.appendChild(message);
-    panel.scrollIntoView({behavior:'smooth', block:'nearest'});
   });
 })();
 </script>
